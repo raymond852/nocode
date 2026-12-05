@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desktop-http"
+description = "Enables the desktop_http command without any pre-configured scope."
+commands.allow = ["desktop_http"]
+
+[[permission]]
+identifier = "deny-desktop-http"
+description = "Denies the desktop_http command without any pre-configured scope."
+commands.deny = ["desktop_http"]

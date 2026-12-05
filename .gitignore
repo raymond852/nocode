@@ -1,0 +1,13 @@
+/target
+Cargo.lock.bak
+*.swp
+.DS_Store
+.env
+.nocode-test-home/
+
+# 会话附件（Add context 上传的运行时数据）
+.nocode/attachments/
+
+# 本机工具状态
+.v2c/
+.zcode/

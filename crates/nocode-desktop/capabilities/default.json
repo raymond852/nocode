@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-main",
+  "description": "允许内嵌页面（tauri://localhost）调用桌面命令、监听壳发来的事件",
+  "windows": [
+    "main",
+    "browser-pill"
+  ],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "allow-desktop-sync-prefs",
+    "allow-desktop-set-unread",
+    "allow-desktop-close-window",
+    "allow-desktop-open-workspace",
+    "allow-desktop-pick-folder",
+    "allow-desktop-open-external",
+    "allow-apply-zoom",
+    "allow-reset-window",
+    "allow-desktop-rpc-send",
+    "allow-desktop-terminal-input",
+    "allow-desktop-http",
+    "allow-desktop-browser-resume"
+  ]
+}

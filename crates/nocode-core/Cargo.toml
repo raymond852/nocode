@@ -1,0 +1,42 @@
+[package]
+name = "nocode-core"
+description = "NoCode Rust coding agent — Agent 运行时（turn loop / 会话 / 权限 / 系统提示词）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nocode-protocol = { workspace = true }
+nocode-providers = { workspace = true }
+nocode-tools = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+futures = { workspace = true }
+async-trait = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+dirs = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = "0.1"
+reqwest = { workspace = true }
+rusqlite = { workspace = true }
+sha2 = { workspace = true }
+# 内置技能整棵目录树编译期内嵌（visualize 带资源和脚本）
+include_dir = { workspace = true }
+# Codex 的 `config.toml`（外部 Agent 导入 MCP）
+toml = { workspace = true }
+url = { workspace = true }
+base64 = "0.22"
+ring = "0.17"
+
+# POSIX 进程组信号（MCP / Bash 超时清理）
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

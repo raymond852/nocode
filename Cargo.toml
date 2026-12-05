@@ -1,0 +1,75 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/nocode-protocol",
+    "crates/nocode-providers",
+    "crates/nocode-tools",
+    "crates/nocode-core",
+    "crates/nocode-server",
+    "crates/nocode-desktop",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+rust-version = "1.85"
+
+[workspace.dependencies]
+# async runtime
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+futures = "0.3"
+async-trait = "0.1"
+
+# serde
+serde = { version = "1", features = ["derive"] }
+# 键按插入顺序：改写用户的 JSON 配置时保留原有顺序（原版是 JS 对象语义）
+serde_json = { version = "1", features = ["preserve_order"] }
+# 同上：Codex 的 config.toml 导入成 JSON 时键按文件顺序（原版的 TOML 解析也保序）
+toml = { version = "0.8", features = ["preserve_order"] }
+
+# http
+reqwest = { version = "0.12", default-features = false, features = [
+    "json",
+    "stream",
+    "rustls-tls",
+    "gzip",
+] }
+
+# web
+axum = { version = "0.8", features = ["ws"] }
+include_dir = "0.7"
+
+# errors / logging
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# fs / text
+glob = "0.3"
+walkdir = "2"
+regex = "1"
+fancy-regex = "0.20"
+# 数据根下的 ~/.nocode/cli/db/db.sqlite（项目权限规则）；bundled 免系统库
+rusqlite = { version = "0.32", features = ["bundled"] }
+sha2 = "0.10"
+url = "2"
+
+# misc
+bytes = "1"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"
+
+# internal
+nocode-protocol = { path = "crates/nocode-protocol" }
+nocode-providers = { path = "crates/nocode-providers" }
+nocode-tools = { path = "crates/nocode-tools" }
+nocode-core = { path = "crates/nocode-core" }
+nocode-server = { path = "crates/nocode-server" }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"

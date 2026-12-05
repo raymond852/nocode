@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "NoCode 浏览器操作",
+  "version": "1.0.0",
+  "description": "让 NoCode Agent 操控你的 Chrome：打开网页、点击、输入、截图。你动手时它会自动暂停，点「继续」恢复。",
+  "permissions": ["debugger", "tabs", "scripting", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "NoCode 浏览器操作"
+  },
+  "minimum_chrome_version": "116"
+}

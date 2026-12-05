@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reset-window"
+description = "Enables the reset_window command without any pre-configured scope."
+commands.allow = ["reset_window"]
+
+[[permission]]
+identifier = "deny-reset-window"
+description = "Denies the reset_window command without any pre-configured scope."
+commands.deny = ["reset_window"]

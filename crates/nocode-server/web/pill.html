@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- 浏览器暂停浮窗（原生路线）：桌面壳在 agent 暂停时显示，点「继续」恢复。 -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>NoCode</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: default;
+      }
+      body {
+        font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+      }
+      #pill {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        width: 340px;
+        height: 58px;
+        padding: 0 10px 0 16px;
+        background: rgba(28, 30, 34, 0.92);
+        color: #f2f3f5;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 29px;
+        font-size: 13px;
+        -webkit-backdrop-filter: blur(18px);
+      }
+      #pill .dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #f5a623;
+        box-shadow: 0 0 6px rgba(245, 166, 35, 0.8);
+      }
+      #pill .text {
+        flex: 1;
+        line-height: 1.35;
+        min-width: 0;
+      }
+      #pill .zh {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #pill .en {
+        font-size: 11px;
+        opacity: 0.65;
+        white-space: nowrap;
+      }
+      #pill button {
+        flex: none;
+        height: 30px;
+        padding: 0 16px;
+        border: none;
+        border-radius: 15px;
+        background: #3b82f6;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #pill button:hover {
+        background: #4f8ff7;
+      }
+      #pill button:active {
+        background: #2f6fd6;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="pill">
+      <span class="dot"></span>
+      <span class="text">
+        <div class="zh">你正在操作，NoCode 已暂停</div>
+        <div class="en">Paused — NoCode is waiting for you</div>
+      </span>
+      <button id="resume" type="button">继续</button>
+    </div>
+    <script>
+      document.getElementById("resume").addEventListener("click", function () {
+        var tauri = window.__TAURI__;
+        if (tauri && tauri.core && tauri.core.invoke) {
+          tauri.core.invoke("desktop_browser_resume");
+        }
+      });
+    </script>
+  </body>
+</html>

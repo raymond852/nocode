@@ -1,0 +1,40 @@
+/* NoCode 暂停胶囊：固定右上角，深色圆角，样式对齐主站。 */
+
+#mzc-pill {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px 9px 16px;
+  background: rgba(24, 26, 31, 0.92);
+  color: #f2f3f5;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#mzc-pill .mzc-pill-text {
+  white-space: nowrap;
+}
+
+#mzc-pill .mzc-pill-continue {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #4f7cff;
+  color: #ffffff;
+  font: 600 13px/1.2 inherit;
+  font-family: inherit;
+}
+
+#mzc-pill .mzc-pill-continue:hover {
+  background: #6b8fff;
+}

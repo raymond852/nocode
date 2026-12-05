@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 1024 1024" role="img" aria-label="NoCode">
+  <!-- Web UI 页签图标，与桌面端图标同源（尖括号 + 星光方案）。 -->
+  <defs>
+    <linearGradient id="tile" x1="0.1" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#292B33"/>
+      <stop offset="0.5" stop-color="#15161B"/>
+      <stop offset="1" stop-color="#08090C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="1" r="0.75">
+      <stop offset="0" stop-color="#2E8BFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#2E8BFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark" x1="0.15" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7BDCFF"/>
+      <stop offset="1" stop-color="#2E8BFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M 924.00 512.00 C 924.00 923.89 923.89 924.00 512.00 924.00 C 100.11 924.00 100.00 923.89 100.00 512.00 C 100.00 100.11 100.11 100.00 512.00 100.00 C 923.89 100.00 924.00 100.11 924.00 512.00 Z" fill="url(#tile)"/>
+  <path d="M 924.00 512.00 C 924.00 923.89 923.89 924.00 512.00 924.00 C 100.11 924.00 100.00 923.89 100.00 512.00 C 100.00 100.11 100.11 100.00 512.00 100.00 C 923.89 100.00 924.00 100.11 924.00 512.00 Z" fill="url(#glow)"/>
+  <path d="M 407.03 261.90 L 261.88 512.00 L 407.03 762.10 L 496.97 709.90 L 382.12 512.00 L 496.97 314.10 Z" fill="url(#mark)"/>
+  <path d="M 616.97 261.90 L 762.12 512.00 L 616.97 762.10 L 527.03 709.90 L 641.88 512.00 L 527.03 314.10 Z" fill="url(#mark)"/>
+  <path d="M 512 386 Q 523 452 589 463 Q 523 474 512 540 Q 501 474 435 463 Q 501 452 512 386 Z" fill="url(#spark)"/>
+</svg>

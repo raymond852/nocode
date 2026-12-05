@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NoCode</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="alternate icon" type="image/png" sizes="32x32" href="./favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="src/app.css" />
+  <link rel="stylesheet" href="src/chat/genui.css" />
+  <!-- 内联 importmap：受 CSP script-src 'unsafe-inline' 允许。此处不能用 JS 动态注入
+       （WKWebView + CSP 下会让整个模块图挂掉），也不能让 Tauri 对 script-src 追加
+       nonce/hash（会让 'unsafe-inline' 失效、Gen UI 的 srcdoc 内联脚本被误杀），
+       见 tauri.conf.json 的 dangerousDisableAssetCspModification。 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "preact": "./vendor/preact/preact.mjs",
+        "preact/hooks": "./vendor/preact/hooks.mjs",
+        "htm": "./vendor/htm/htm.mjs",
+        "@preact/signals-core": "./vendor/signals/signals-core.mjs",
+        "@preact/signals": "./vendor/signals/signals.mjs",
+        "marked": "./vendor/marked/marked.esm.js",
+        "dompurify": "./vendor/dompurify/purify.es.mjs",
+        "lexical": "./vendor/lexical/Lexical.prod.mjs",
+        "@lexical/clipboard": "./vendor/lexical/LexicalClipboard.prod.mjs",
+        "@lexical/dragon": "./vendor/lexical/LexicalDragon.prod.mjs",
+        "@lexical/extension": "./vendor/lexical/LexicalExtension.prod.mjs",
+        "@lexical/history": "./vendor/lexical/LexicalHistory.prod.mjs",
+        "@lexical/html": "./vendor/lexical/LexicalHtml.prod.mjs",
+        "@lexical/plain-text": "./vendor/lexical/LexicalPlainText.prod.mjs",
+        "@lexical/selection": "./vendor/lexical/LexicalSelection.prod.mjs",
+        "@lexical/utils": "./vendor/lexical/LexicalUtils.prod.mjs"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- 设置页（对齐原版：左侧分区导航 + 右侧内容面板） -->
+  <div id="settings-backdrop" class="hidden">
+    <aside id="settings-nav">
+      <div class="st-nav-spacer"></div>
+      <div class="st-nav-top">
+        <button id="settings-back" class="st-back">
+          <span class="icon" data-icon="arrow-left"></span>
+          <span class="st-back-label" data-i18n="settings.back"></span>
+        </button>
+      </div>
+      <nav class="st-nav">
+        <div class="st-nav-group">
+          <div class="st-nav-group-title" data-i18n="settings.groupBasic"></div>
+          <button class="st-nav-item" data-settings-section="general">
+            <span class="icon" data-icon="settings"></span><span class="st-nav-label" data-i18n="settings.general"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="appearance">
+            <span class="icon" data-icon="palette"></span><span class="st-nav-label" data-i18n="settings.appearance"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="model">
+            <span class="icon" data-icon="package"></span><span class="st-nav-label" data-i18n="settings.model"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="personalization">
+            <span class="icon" data-icon="pencil"></span><span class="st-nav-label" data-i18n="settings.personalization"></span>
+          </button>
+        </div>
+        <div class="st-nav-group">
+          <div class="st-nav-group-title" data-i18n="settings.groupAgent"></div>
+          <button class="st-nav-item" data-settings-section="memory">
+            <span class="icon" data-icon="brain"></span><span class="st-nav-label" data-i18n="settings.memory"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="mcp">
+            <span class="icon" data-icon="cable"></span><span class="st-nav-label" data-i18n="settings.mcp"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="skills">
+            <span class="icon" data-icon="sparkles"></span><span class="st-nav-label" data-i18n="settings.skills"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="commands">
+            <span class="icon" data-icon="terminal"></span><span class="st-nav-label" data-i18n="settings.commands"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="subagents">
+            <span class="icon" data-icon="bot"></span><span class="st-nav-label" data-i18n="settings.subagents"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="automations">
+            <span class="icon" data-icon="clock"></span><span class="st-nav-label" data-i18n="settings.automations"></span>
+          </button>
+          <button class="st-nav-item" data-settings-section="browser">
+            <span class="icon" data-icon="globe"></span><span class="st-nav-label" data-i18n="settings.browser"></span>
+          </button>
+        </div>
+        <div class="st-nav-group">
+          <div class="st-nav-group-title" data-i18n="settings.groupData"></div>
+          <button class="st-nav-item" data-settings-section="archives">
+            <span class="icon" data-icon="archive"></span><span class="st-nav-label" data-i18n="settings.archives"></span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <main id="settings-main">
+      <section id="settings-panel">
+        <header id="settings-topbar">
+          <div id="settings-crumb"></div>
+          <button id="settings-close" class="icon-btn" aria-label="close">
+            <span class="icon" data-icon="x"></span>
+          </button>
+        </header>
+        <div id="settings-scroll">
+          <div class="st-content">
+            <h2 id="settings-title"></h2>
+
+            <div class="st-pane hidden" data-pane="general" id="settings-general"></div>
+            <div class="st-pane hidden" data-pane="personalization" id="settings-personalization"></div>
+            <div class="st-pane hidden" data-pane="commands" id="settings-commands"></div>
+            <div class="st-pane hidden" data-pane="subagents" id="settings-subagents"></div>
+            <div class="st-pane hidden" data-pane="automations" id="settings-automations"></div>
+
+            <div class="st-pane hidden" data-pane="appearance">
+              <section class="st-section">
+                <div class="st-row">
+                  <span class="st-label" data-i18n="appearance.theme"></span>
+                  <div class="seg" id="theme-seg">
+                    <button data-theme-choice="system" data-i18n="appearance.system"></button>
+                    <button data-theme-choice="light" data-i18n="appearance.light"></button>
+                    <button data-theme-choice="dark" data-i18n="appearance.dark"></button>
+                  </div>
+                </div>
+                <div class="st-row">
+                  <span class="st-label" data-i18n="appearance.fontSize"></span>
+                  <div class="seg" id="font-seg">
+                    <button data-font="12">12</button>
+                    <button data-font="13">13</button>
+                    <button data-font="14">14</button>
+                    <button data-font="15">15</button>
+                    <button data-font="16">16</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="st-pane hidden" data-pane="model">
+              <div class="mp-head">
+                <p class="mp-desc" data-i18n="mp.desc"></p>
+                <div class="mp-head-actions">
+                  <button id="mp-refresh" class="mp-ghost" data-i18n="mp.refresh" data-i18n-title="mp.refreshTitle"></button>
+                  <button id="mp-add" class="confirm-btn" data-i18n="mp.add"></button>
+                </div>
+              </div>
+              <div class="mp-card">
+                <aside class="mp-nav" id="mp-nav">
+                  <div class="mp-nav-loading" data-i18n="common.loading"></div>
+                </aside>
+                <section class="mp-detail" id="mp-detail">
+                  <div class="mp-empty" data-i18n="common.loading"></div>
+                </section>
+              </div>
+            </div>
+
+            <div class="st-pane hidden" data-pane="memory" id="settings-memory"></div>
+
+            <div class="st-pane hidden" data-pane="mcp" id="settings-mcp"></div>
+
+            <div class="st-pane hidden" data-pane="skills" id="settings-skills"></div>
+
+            <div class="st-pane hidden" data-pane="browser" id="settings-browser"></div>
+
+            <div class="st-pane hidden" data-pane="archives">
+              <p class="st-hint" data-i18n="cap.archivesHint"></p>
+              <section class="st-section">
+                <div id="st-archive-list" class="st-archive-list"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

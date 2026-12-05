@@ -1,0 +1,109 @@
+/* 交互视图（visualize skill）：沙箱 iframe 卡片、放大视图、「调整设计」面板、发送确认框 */
+
+.genui-card { display: flow-root; width: 100%; margin: 12px 0; }
+.genui-card:first-child { margin-top: 0; }
+.genui-card:last-child { margin-bottom: 0; }
+.genui-notice {
+  margin: 12px 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px;
+  font-size: 13px; color: var(--color-foreground-subtle);
+}
+
+/* 页面 body 自带 5px 留白（阴影、焦点环不被裁），承载区向四周各伸出 5px 抵消 */
+.genui-frame { position: relative; width: calc(100% + 10px); margin: -5px; }
+.genui-stage { display: flex; flex-direction: column; width: 100%; height: 100%; }
+.genui-viewport { position: relative; flex: 1; min-height: 0; }
+.genui-viewport iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+.genui-card:not([data-phase="ready"]) .genui-viewport { visibility: hidden; }
+.genui-stage-head { order: -1; display: none; flex-shrink: 0; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; }
+.genui-stage-title {
+  flex: 1; min-width: 0; font-size: 14px; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.genui-stage-actions { display: flex; gap: 2px; }
+.genui-stage-panel { order: 1; flex-shrink: 0; }
+
+.genui-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 0; font-size: 13px; color: var(--color-foreground-subtle); }
+.genui-loading { position: absolute; inset: 5px 5px auto; padding: 8px 0; pointer-events: none; }
+.genui-status-line { display: flex; align-items: center; gap: 8px; }
+.genui-status-detail { font-size: 12px; overflow-wrap: anywhere; }
+.genui-spin svg { animation: st-spin 0.9s linear infinite; }
+.genui-retry { height: 28px; padding: 0 12px; font-size: 12px; }
+
+.genui-toolbar {
+  position: absolute; right: 5px; bottom: 5px; z-index: 2;
+  display: flex; gap: 2px; padding: 3px; border-radius: 8px;
+  background: var(--color-popover); border: 1px solid var(--color-border-faint);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  opacity: 0; transition: opacity 0.15s;
+}
+.genui-frame:hover .genui-toolbar, .genui-frame:focus-within .genui-toolbar, .genui-toolbar[data-visible="true"] { opacity: 1; }
+@media (hover: none) { .genui-toolbar { opacity: 1; } }
+.genui-toolbar .icon-btn, .genui-stage-actions .icon-btn { width: 26px; height: 26px; }
+.genui-toolbar .icon-btn[aria-pressed="true"], .genui-stage-actions .icon-btn[aria-pressed="true"] {
+  color: var(--color-foreground); background: var(--color-selected);
+}
+
+/* 放大：承载元素进 top layer（Popover API）；正文里的占位保持原高 */
+.genui-stage.expanded {
+  position: fixed; inset: 0; margin: auto;
+  width: min(1100px, 94vw); height: 85vh; max-width: none; max-height: none;
+  padding: 0; overflow: hidden;
+  border: 1px solid var(--color-border); border-radius: 14px;
+  background: var(--color-background); color: var(--color-foreground);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+}
+.genui-stage.expanded::backdrop { background: rgba(0, 0, 0, 0.6); }
+.genui-stage.expanded .genui-stage-head { display: flex; border-bottom: 1px solid var(--color-border-faint); }
+/* 页面的根不滚动（WKWebView 管不住 iframe 根的滚动条），iframe 保持内容高度，由放大视图自己滚 */
+.genui-stage.expanded .genui-viewport { overflow-y: auto; }
+.genui-stage.expanded .genui-viewport iframe { height: var(--genui-content-height); }
+.genui-stage.expanded .genui-stage-panel:not(:empty) { border-top: 1px solid var(--color-border); }
+
+/* 调整设计 */
+.genui-tweaks {
+  display: flex; flex-direction: column; gap: 12px;
+  max-height: 40vh; overflow-y: auto; margin-top: 8px; padding: 12px;
+  border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-card);
+  font-size: 13px;
+}
+.genui-stage .genui-tweaks { margin: 0; border: 0; border-radius: 0; background: var(--color-background); }
+.genui-tweaks fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.genui-tweaks legend { margin-bottom: 8px; padding: 0; font-weight: 500; }
+.genui-tweak-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 16px; }
+.genui-tweak { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.genui-tweak-label { min-width: 80px; color: var(--color-foreground-subtle); overflow-wrap: anywhere; }
+.genui-tweak input[type="range"], .genui-tweak select { flex: 1; min-width: 0; }
+.genui-tweak input[type="range"] { accent-color: var(--color-brand); }
+.genui-tweak input[type="checkbox"] { accent-color: var(--color-brand); }
+.genui-tweak select {
+  height: 28px; padding: 0 6px; border: 1px solid var(--color-border); border-radius: 6px;
+  background: var(--color-input); color: var(--color-foreground); font: inherit; font-size: 12px;
+}
+.genui-tweak input[type="color"] {
+  width: 36px; height: 24px; padding: 0; border: 1px solid var(--color-border); border-radius: 6px;
+  background: none; cursor: pointer;
+}
+.genui-tweak output { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-foreground-subtle); }
+.genui-tweak-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.genui-tweak-actions .ghost-btn, .genui-tweak-actions .confirm-btn { height: 28px; padding: 0 12px; font-size: 12px; }
+.genui-tweak-actions .ghost-btn[aria-pressed="true"] {
+  color: var(--color-foreground); border-color: var(--color-border-hover); background: var(--color-selected);
+}
+.genui-error { margin: 0; font-size: 12px; color: var(--color-destructive); }
+
+/* 发送确认：原生 <dialog>，里面套用通用对话框的样式。全局重置把 margin 清成 0，
+   浏览器靠 margin:auto 居中模态框，这里补回来 */
+dialog.genui-confirm {
+  inset: 0; margin: auto;
+  padding: 0; border: 0; background: transparent; color: var(--color-foreground);
+  max-width: none; max-height: none; overflow: visible;
+}
+dialog.genui-confirm::backdrop { background: rgba(0, 0, 0, 0.5); }
+.genui-confirm textarea {
+  width: 100%; min-height: 120px; resize: vertical; padding: 8px 10px;
+  background: var(--color-input); color: var(--color-foreground);
+  border: 1px solid var(--color-border); border-radius: 8px;
+  font: inherit; font-size: 13px; line-height: 1.5; outline: none;
+}
+.genui-confirm textarea:focus { border-color: var(--color-border-hover); }
+.genui-confirm .confirm-btn:disabled { opacity: 0.4; }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="261 261 502 502" role="img" aria-label="NoCode">
+  <!--
+    NoCode 图形标志（不含底板）——尖括号用 currentColor，星光保留蓝色渐变。
+    viewBox 已裁到图形边界，放进任何容器都不会有多余留白。
+  -->
+  <defs>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7BDCFF"/>
+      <stop offset="1" stop-color="#2E8BFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M 407.03 261.90 L 261.88 512.00 L 407.03 762.10 L 496.97 709.90 L 382.12 512.00 L 496.97 314.10 Z" fill="currentColor"/>
+  <path d="M 616.97 261.90 L 762.12 512.00 L 616.97 762.10 L 527.03 709.90 L 641.88 512.00 L 527.03 314.10 Z" fill="currentColor"/>
+  <path d="M 512 386 Q 523 452 589 463 Q 523 474 512 540 Q 501 474 435 463 Q 501 452 512 386 Z" fill="url(#spark)"/>
+</svg>

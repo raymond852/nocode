@@ -1,0 +1,34 @@
+[package]
+name = "nocode-tools"
+description = "NoCode Rust coding agent — 面向模型的工具目录"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nocode-providers = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+glob = { workspace = true }
+walkdir = { workspace = true }
+regex = { workspace = true }
+reqwest = { workspace = true }
+uuid = { workspace = true }
+# 原版 iconv-lite 的替代：GBK 家族的解码与往返校验
+encoding_rs = "0.8"
+# read-file-state 的路径键按 NFC 归一化
+unicode-normalization = "0.1"
+# 进程组信号、O_NOFOLLOW、权限位
+libc = "0.2"
+# WebFetch 的出站检查要拆开 IP 字面量
+url = "2"
+# Read 图片的压缩（原版 jimp 的替代）；WebP 与原版一样不解码
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif"] }
+base64 = "0.22"
+
+[dev-dependencies]
+tempfile = "3"

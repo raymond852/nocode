@@ -1,0 +1,39 @@
+[package]
+name = "nocode"
+description = "NoCode Rust coding agent — Tauri 2 桌面壳（进程内 Web 服务器 + 复用 Web UI）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+# 显式打开时 release 构建也带 Inspector；默认只有 debug 构建启用 devtools
+devtools = ["tauri/devtools"]
+
+[dependencies]
+nocode-core = { workspace = true }
+nocode-server = { workspace = true }
+nocode-tools = { workspace = true }
+nocode-providers = { workspace = true }
+nocode-protocol = { workspace = true }
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-single-instance = "2"
+tokio = { workspace = true }
+anyhow = { workspace = true }
+base64 = "0.22"
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
