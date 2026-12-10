@@ -97,6 +97,7 @@ async fn run_git_env(
         .env("GIT_OPTIONAL_LOCKS", "0")
         .envs(env.iter().copied())
         .kill_on_drop(true);
+    nocode_tools::process::hide_console_window_async(&mut command);
     let output = tokio::time::timeout(timeout, command.output())
         .await
         .map_err(|_| format!("git {} timed out", args.first().copied().unwrap_or("")))?

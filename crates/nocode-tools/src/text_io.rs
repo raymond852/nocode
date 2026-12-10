@@ -6,8 +6,10 @@
 
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{ErrorKind, Read, Write};
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::Path;
+
+#[cfg(unix)]
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 
 use encoding_rs::{DecoderResult, GB18030, GBK};
 
@@ -70,8 +72,30 @@ impl Revision {
     }
 }
 
+#[cfg(unix)]
 fn mtime_ms(info: &Metadata) -> f64 {
     info.mtime() as f64 * 1000.0 + info.mtime_nsec() as f64 / 1_000_000.0
+}
+
+#[cfg(windows)]
+fn mtime_ms(info: &Metadata) -> f64 {
+    info.modified()
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0.0, |elapsed| {
+            elapsed.as_secs_f64() * 1000.0 + f64::from(elapsed.subsec_nanos()) / 1_000_000.0
+        })
+}
+
+/// 保留原文件权限位；Windows 没有 Unix 权限模型，恒为 None。
+#[cfg(unix)]
+fn preserve_mode(info: &Metadata) -> Option<u32> {
+    Some(info.permissions().mode())
+}
+
+#[cfg(windows)]
+fn preserve_mode(_info: &Metadata) -> Option<u32> {
+    None
 }
 
 fn revision_id(mtime_ms: f64, size: u64) -> String {
@@ -588,7 +612,7 @@ fn atomic_write(path: &Path, content: &[u8]) -> Result<(), FsError> {
             ),
         ));
     }
-    let mode = existing.as_ref().map(|info| info.permissions().mode());
+    let mode = existing.as_ref().and_then(preserve_mode);
     let temp = path.with_file_name(format!(
         "{}.tmp.{}.{}",
         path.file_name()
@@ -606,6 +630,7 @@ fn atomic_write(path: &Path, content: &[u8]) -> Result<(), FsError> {
     }
 }
 
+#[cfg(unix)]
 fn write_temp_and_rename(
     temp: &Path,
     target: &Path,
@@ -626,6 +651,26 @@ fn write_temp_and_rename(
     fs::rename(temp, target)
 }
 
+/// Windows 没有 O_NOFOLLOW；目标是否为符号链接在 atomic_write 里已用
+/// symlink_metadata 检查过，temp 是 create_new 的唯一新名字，竞争窗口可接受。
+#[cfg(windows)]
+fn write_temp_and_rename(
+    temp: &Path,
+    target: &Path,
+    content: &[u8],
+    _mode: Option<u32>,
+) -> std::io::Result<()> {
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temp)?;
+    file.write_all(content)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(temp, target)
+}
+
+#[cfg(unix)]
 fn fallback_write(path: &Path, content: &[u8]) -> Result<(), FsError> {
     let opened = OpenOptions::new()
         .write(true)
@@ -646,6 +691,29 @@ fn fallback_write(path: &Path, content: &[u8]) -> Result<(), FsError> {
         }
         Err(e) => return Err(map_io_error(e, path)),
     };
+    file.write_all(content).map_err(|e| map_io_error(e, path))
+}
+
+#[cfg(windows)]
+fn fallback_write(path: &Path, content: &[u8]) -> Result<(), FsError> {
+    // Windows 没有 O_NOFOLLOW：写前再查一次符号链接，等价拒绝。
+    if fs::symlink_metadata(path)
+        .map_or(false, |info| info.file_type().is_symlink())
+    {
+        return Err(fs_error(
+            FsErrorCode::Unsupported,
+            format!(
+                "Refusing to write through symlink: {} (O_NOFOLLOW)",
+                path.display()
+            ),
+        ));
+    }
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(path)
+        .map_err(|e| map_io_error(e, path))?;
     file.write_all(content).map_err(|e| map_io_error(e, path))
 }
 
@@ -877,6 +945,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn symlinks_are_never_written_through() {
         let dir = tempfile::tempdir().unwrap();
         let real = temp_file(&dir, "real.txt", b"keep");
@@ -893,6 +962,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn atomic_write_keeps_the_file_mode_and_leaves_no_temp_files() {
         let dir = tempfile::tempdir().unwrap();
         let path = temp_file(&dir, "script.sh", b"#!/bin/sh\n");

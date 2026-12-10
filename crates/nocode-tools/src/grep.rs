@@ -390,13 +390,16 @@ async fn run_ripgrep(
     cwd: &Path,
     ctx: &ToolContext,
 ) -> Result<RipgrepOutcome, RipgrepFailure> {
-    let child = Command::new("rg")
+    let mut command = Command::new("rg");
+    command
         .args(args)
         .current_dir(cwd)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true)
+        .kill_on_drop(true);
+    crate::process::hide_console_window_async(&mut command);
+    let child = command
         .spawn()
         .map_err(|_| RipgrepFailure::Unavailable)?;
     let run = child.wait_with_output();

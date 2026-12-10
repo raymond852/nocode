@@ -8,8 +8,11 @@
 use std::ffi::{CString, OsStr};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom};
+#[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
+#[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
@@ -50,6 +53,9 @@ const MS_PER_SECOND: f64 = 1_000.0;
 const MS_PER_MINUTE: f64 = 60.0 * MS_PER_SECOND;
 const MS_PER_HOUR: f64 = 60.0 * MS_PER_MINUTE;
 
+/// 临时目录不可用、需要退回存储根的 errno。Windows 没有 EROFS/EDQUOT，
+/// 换成等价的 Win32 错误码（raw_os_error 在 Windows 上返回的是 Win32 码）。
+#[cfg(unix)]
 const BASH_TEMP_UNAVAILABLE_CODES: [i32; 7] = [
     libc::EACCES,
     libc::EPERM,
@@ -58,6 +64,15 @@ const BASH_TEMP_UNAVAILABLE_CODES: [i32; 7] = [
     libc::ENOTDIR,
     libc::ENOSPC,
     libc::EDQUOT,
+];
+
+#[cfg(windows)]
+const BASH_TEMP_UNAVAILABLE_CODES: [i32; 5] = [
+    2,   // ERROR_FILE_NOT_FOUND（ENOENT）
+    3,   // ERROR_PATH_NOT_FOUND（ENOTDIR）
+    5,   // ERROR_ACCESS_DENIED（EACCES/EPERM）
+    19,  // ERROR_WRITE_PROTECT（EROFS）
+    112, // ERROR_DISK_FULL（ENOSPC）
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -235,12 +250,13 @@ impl BashFileOutput {
             Err(error) if error.kind() == io::ErrorKind::NotFound => false,
             Err(error) => return Err(error),
         };
-        let handle = OpenOptions::new()
-            .append(true)
-            .create(true)
-            .mode(OUTPUT_FILE_MODE)
-            .custom_flags(libc::O_NOFOLLOW)
-            .open(&path)?;
+        let mut options = OpenOptions::new();
+        options.append(true).create(true);
+        #[cfg(unix)]
+        {
+            options.mode(OUTPUT_FILE_MODE).custom_flags(libc::O_NOFOLLOW);
+        }
+        let handle = options.open(&path)?;
         Ok((
             Self {
                 path,
@@ -344,6 +360,7 @@ fn sanitize_path_segment(value: &str) -> String {
     }
 }
 
+#[cfg(unix)]
 fn make_temp_directory() -> io::Result<PathBuf> {
     let template = std::env::temp_dir().join(format!("{BASH_TEMP_DIRECTORY_PREFIX}XXXXXX"));
     let template = CString::new(template.as_os_str().as_bytes())
@@ -358,6 +375,25 @@ fn make_temp_directory() -> io::Result<PathBuf> {
         Some(error) => Err(error),
         None => Ok(PathBuf::from(OsStr::from_bytes(path.as_bytes()))),
     }
+}
+
+/// Windows 没有 mkdtemp：用 UUID 后缀建目录，极小概率撞名时重试几次。
+#[cfg(windows)]
+fn make_temp_directory() -> io::Result<PathBuf> {
+    let base = std::env::temp_dir();
+    for _ in 0..8 {
+        let suffix = &uuid::Uuid::new_v4().simple().to_string()[..12];
+        let candidate = base.join(format!("{BASH_TEMP_DIRECTORY_PREFIX}{suffix}"));
+        match fs::create_dir(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(io::Error::new(
+        io::ErrorKind::AlreadyExists,
+        "could not create a unique temporary directory",
+    ))
 }
 
 /// 每个进程一个临时根，权限 0700。创建失败不缓存，下一次调用重试。
@@ -449,8 +485,15 @@ fn spawn_child(prepared: PreparedSpawn, cwd: &Path, handle: File) -> io::Result<
         .envs(&prepared.env)
         .stdin(Stdio::null())
         .stdout(Stdio::from(handle.try_clone()?))
-        .stderr(Stdio::from(handle))
-        .process_group(0);
+        .stderr(Stdio::from(handle));
+    #[cfg(unix)]
+    {
+        // 子进程自成进程组，树级终止时能整组回收。
+        command.process_group(0);
+    }
+    // Windows 不需要进程组：process_tree 的 taskkill /T 按父子关系整树终止。
+    // 也别给它开控制台窗口，GUI 壳下每个命令都会闪一个黑框。
+    crate::process::hide_console_window(&mut command);
     Command::from(command).spawn()
 }
 
@@ -740,6 +783,7 @@ fn lost_output_message(
     None
 }
 
+#[cfg(unix)]
 fn diagnose_lost_output(output_path: &Path) -> Option<String> {
     let directory = output_path.parent()?;
     let path = CString::new(directory.as_os_str().as_bytes()).ok()?;
@@ -756,6 +800,12 @@ fn diagnose_lost_output(output_path: &Path) -> Option<String> {
         u128::from(info.f_files),
         u128::from(info.f_ffree),
     )
+}
+
+/// Windows 没有 statvfs：不做磁盘余量诊断，只保留上层的通用报错。
+#[cfg(windows)]
+fn diagnose_lost_output(_output_path: &Path) -> Option<String> {
+    None
 }
 
 /// `1500ms`、`2s`、`1.5m`、`2h`：整数不带小数，其余保留一位。

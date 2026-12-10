@@ -187,6 +187,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn inside_workspace_uses_the_root_spelling() {
         let root = tempdir().unwrap();
         let real = fs::canonicalize(root.path()).unwrap();

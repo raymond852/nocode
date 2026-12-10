@@ -4,7 +4,6 @@
 //! 执行代码。这里判断工作目录的 `.git` 是否可信，不可信时 git 命令一律要审批。
 
 use std::fs;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -145,6 +144,7 @@ fn has_trusted_git_directory(directory: &Path) -> bool {
     fs::metadata(directory.join("commondir")).is_err()
 }
 
+#[cfg(unix)]
 fn is_traversable(path: &Path) -> bool {
     use std::os::unix::ffi::OsStrExt;
     let Ok(path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
@@ -152,6 +152,12 @@ fn is_traversable(path: &Path) -> bool {
     };
     // SAFETY: path 是以 NUL 结尾的合法 C 字符串，access 不保留指针。
     unsafe { libc::access(path.as_ptr(), libc::X_OK) == 0 }
+}
+
+/// Windows 没有 X 位：目录存在且可读元数据即可遍历。
+#[cfg(windows)]
+fn is_traversable(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|info| info.is_dir())
 }
 
 fn has_valid_git_head(directory: &Path) -> bool {
@@ -164,7 +170,7 @@ fn has_valid_git_head(directory: &Path) -> bool {
     let Ok(info) = fs::symlink_metadata(&head_path) else {
         return false;
     };
-    if !info.is_file() || info.size() > MAX_GIT_HEAD_BYTES {
+    if !info.is_file() || info.len() > MAX_GIT_HEAD_BYTES {
         return false;
     }
     let Ok(bytes) = fs::read(&head_path) else {
@@ -252,6 +258,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn dot_git_symlinks_into_the_tree_are_unsafe() {
         let root = tempdir().unwrap();
         let repo = root.path().join("repo");

@@ -210,6 +210,7 @@ async fn terminate_windows(pid: u32) -> Result<(), String> {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .kill_on_drop(true);
+    nocode_tools::process::hide_console_window_async(&mut command);
     match tokio::time::timeout(WINDOWS_TASKKILL_TIMEOUT, command.status()).await {
         Ok(Ok(status)) if status.success() => Ok(()),
         Ok(Ok(status)) => Err(format!(

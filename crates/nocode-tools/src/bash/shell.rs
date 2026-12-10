@@ -128,12 +128,19 @@ fn join_candidate(dir: &str, kind: PosixShellKind) -> String {
         .into_owned()
 }
 
+#[cfg(unix)]
 fn is_executable(path: &str) -> bool {
     let Ok(path) = CString::new(path) else {
         return false;
     };
     // SAFETY: path 是以 NUL 结尾的合法 C 字符串，access 不保留指针。
     unsafe { libc::access(path.as_ptr(), libc::X_OK) == 0 }
+}
+
+/// Windows 没有 X 位：普通文件存在即可执行。
+#[cfg(windows)]
+fn is_executable(path: &str) -> bool {
+    std::fs::metadata(path).is_ok_and(|info| info.is_file())
 }
 
 /// 选本次执行用的 shell。测试固定走 `/bin/bash`，不受开发机默认 shell 影响。

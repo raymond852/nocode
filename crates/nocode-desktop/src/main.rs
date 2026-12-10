@@ -235,6 +235,8 @@ fn create_main_window(
     };
 
     let window = builder.build().expect("failed to create window");
+    // 原生菜单栏不贴窗口，纵向空间留给页面；快捷键仍靠菜单加速键表工作
+    menu::hide_native_menu_bar(&window);
     let _ = window.set_zoom(zoom);
     let _ = window.set_focus();
     window

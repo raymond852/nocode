@@ -2,22 +2,57 @@
 //!
 //! Bash 的 job control、管道、xargs 和 PTY 会把 worker 放进别的进程组，只杀进程组不够：
 //! 这里同时沿 PPID 枚举后代。两轮信号各自重新枚举，不跨轮记忆进程身份（pid 可能被复用）。
+//! Windows 没有 kill/ps：用 `taskkill /T /F` 整树强杀（无 SIGTERM 等价物），查表留作回退。
 
 use std::collections::{HashMap, HashSet, VecDeque};
+#[cfg(unix)]
 use std::io::Read;
 use std::process::{Command, Stdio};
+#[cfg(unix)]
 use std::sync::mpsc;
+#[cfg(unix)]
 use std::time::Duration;
 
 pub const BASH_SIGTERM_TO_SIGKILL_MS: u64 = 1_500;
+#[cfg(unix)]
 const POSIX_PROCESS_LOOKUP_TIMEOUT_MS: u64 = 500;
 
+#[cfg(unix)]
 fn send_signal(pid: i32, signal: i32) -> bool {
     // SAFETY: kill 只读参数；pid 由调用方保证 > 1 或是合法的负进程组号。
     unsafe { libc::kill(pid, signal) == 0 }
 }
 
+/// taskkill 结束码为 0 表示已发终止请求；/F 是强杀，Windows 没有 TERM 阶段。
+#[cfg(windows)]
+fn send_signal(pid: i32, _signal: i32) -> bool {
+    taskkill_process(pid, false)
+}
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+#[cfg(windows)]
+fn taskkill_process(pid: i32, tree: bool) -> bool {
+    let mut command = Command::new("taskkill");
+    if tree {
+        command.args(["/PID", &pid.to_string(), "/T", "/F"]);
+    } else {
+        command.args(["/PID", &pid.to_string(), "/F"]);
+    }
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command.status().map_or(false, |status| status.success())
+}
+
 /// 给根进程组和全部后代发信号。枚举失败时退化为只发进程组。
+#[cfg(unix)]
 pub fn signal_process_tree(root_pid: i32, signal: i32) {
     if root_pid <= 1 {
         return;
@@ -32,8 +67,22 @@ pub fn signal_process_tree(root_pid: i32, signal: i32) {
     }
 }
 
+/// Windows：/T 直接整树强杀，失败时才按 PPID 表逐个回退。
+#[cfg(windows)]
+pub fn signal_process_tree(root_pid: i32, signal: i32) {
+    if root_pid <= 1 {
+        return;
+    }
+    if !taskkill_process(root_pid, true) {
+        for pid in collect_descendant_pids(root_pid) {
+            taskkill_process(pid, false);
+        }
+    }
+}
+
 /// 两阶段终止：先 SIGTERM，宽限后 SIGKILL。工具的 future 可能已被丢弃，所以放到独立
 /// 线程里，不依赖调用方还活着。
+#[cfg(unix)]
 pub fn terminate_process_tree(root_pid: i32) {
     if root_pid <= 1 {
         return;
@@ -48,6 +97,19 @@ pub fn terminate_process_tree(root_pid: i32) {
     });
 }
 
+/// Windows：taskkill 是强杀，没有宽限阶段，直接整树终止。
+#[cfg(windows)]
+pub fn terminate_process_tree(root_pid: i32) {
+    signal_process_tree(root_pid, 0);
+}
+
+#[cfg(unix)]
+fn collect_descendant_pids(root_pid: i32) -> HashSet<i32> {
+    descendants_from_table(&read_process_table(), root_pid)
+}
+
+/// Windows：taskkill /T 自带树枚举，正常不走查表；只有 taskkill 缺席时表才为空。
+#[cfg(windows)]
 fn collect_descendant_pids(root_pid: i32) -> HashSet<i32> {
     descendants_from_table(&read_process_table(), root_pid)
 }
@@ -79,6 +141,7 @@ fn descendants_from_table(table: &str, root_pid: i32) -> HashSet<i32> {
 }
 
 /// `ps` 卡住时按空表处理；杀进程不能被查表拖住。
+#[cfg(unix)]
 fn read_process_table() -> String {
     let child = Command::new("ps")
         .args(["-A", "-o", "pid=", "-o", "ppid="])
@@ -109,6 +172,12 @@ fn read_process_table() -> String {
     table.unwrap_or_default()
 }
 
+/// Windows：正常路径靠 taskkill /T，不需要进程表；返回空表让回退路径自然退化。
+#[cfg(windows)]
+fn read_process_table() -> String {
+    String::new()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,6 +203,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn the_process_table_is_readable() {
         let table = read_process_table();
         let pid = std::process::id() as i32;

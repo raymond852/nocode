@@ -173,13 +173,15 @@ async fn run_process(
     timeout_ms: u64,
     cancel: &CancellationToken,
 ) -> RunResult {
-    let child = Command::new(program)
+    let mut command = Command::new(program);
+    command
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn();
+        .kill_on_drop(true);
+    crate::process::hide_console_window_async(&mut command);
+    let child = command.spawn();
     let child = match child {
         Ok(child) => child,
         Err(error) => return RunResult::SpawnFailed(error.to_string()),
@@ -599,6 +601,7 @@ pub(crate) async fn read_pdf_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
     use tempfile::tempdir;
 

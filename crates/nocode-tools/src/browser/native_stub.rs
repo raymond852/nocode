@@ -91,9 +91,25 @@ pub async fn scroll(_window_id: i64, _tab_id: i64, _dx: i64, _dy: i64) -> Result
 
 // ---------- 视觉模式（与 macOS 版同签名占位） ----------
 
-/// 截图结果（与 macOS 版同形）。pub struct ScreenshotData {
+/// 截图结果（与 macOS 版同形）。
+pub struct ScreenshotData {
     pub png: Vec<u8>,
     pub meta: Option<String>,
+}
+
+/// 页面读取模式（与 macOS 版同形）。占位实现恒为 Dom。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadMode {
+    Dom,
+    Vision,
+}
+
+pub async fn execute_js(_window_id: i64, _tab_id: i64, _js: &str) -> Result<serde_json::Value, String> {
+    Err(unsupported())
+}
+
+pub async fn page_read_mode(_window_id: i64, _tab_id: i64) -> ReadMode {
+    ReadMode::Dom
 }
 
 pub async fn click_at_screen(

@@ -219,6 +219,7 @@ async fn create_snapshot(root: &Path, shell_path: &str, env: &ExecutionEnv) -> O
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .kill_on_drop(true);
+    crate::process::hide_console_window_async(&mut command);
     let status = tokio::time::timeout(SNAPSHOT_TIMEOUT, command.status())
         .await
         .ok()?

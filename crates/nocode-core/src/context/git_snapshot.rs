@@ -220,7 +220,8 @@ fn run_git(args: &[&str], cwd: &Path) -> (Option<i32>, String) {
     let Some(executable) = find_on_path("git") else {
         return (None, String::new());
     };
-    let spawned = Command::new(executable)
+    let mut command = Command::new(executable);
+    command
         .args(automatic_args())
         .args(args)
         .current_dir(cwd)
@@ -228,8 +229,9 @@ fn run_git(args: &[&str], cwd: &Path) -> (Option<i32>, String) {
         .envs(automatic_env(std::env::vars()))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn();
+        .stderr(Stdio::null());
+    nocode_tools::process::hide_console_window(&mut command);
+    let spawned = command.spawn();
     let Ok(mut child) = spawned else {
         return (None, String::new());
     };

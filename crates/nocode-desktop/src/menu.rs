@@ -8,6 +8,9 @@
 //! - 打开工作区：走 D4（tauri-plugin-dialog 原生目录框 → POST /api/projects）；
 //! - 放大/缩小/实际大小：走 D5 的 apply_zoom/reset_window；
 //! - 编辑/窗口使用 PredefinedMenuItem。
+//!
+//! Windows/Linux 不显示窗口菜单栏（页面有自己的命令面板与快捷键），
+//! 菜单仍挂在应用上供加速键与托盘使用。
 
 use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, Runtime, Wry};
@@ -185,11 +188,23 @@ pub fn build(handle: &AppHandle<Wry>) -> tauri::Result<tauri::menu::Menu<Wry>> {
         .build()
 }
 
-/// 语言变了重建。
+/// 语言变了重建。重建会把菜单栏重新贴回窗口，所以再藏一次。
 pub fn rebuild(app: &AppHandle<Wry>) {
     if let Ok(menu) = build(app) {
         let _ = app.set_menu(menu);
+        if let Some(window) = app.get_webview_window("main") {
+            hide_native_menu_bar(&window);
+        }
     }
+}
+
+/// Windows/Linux：窗口不显示原生菜单栏。菜单仍挂在应用上，
+/// 快捷键由菜单的加速键表翻译，不受影响；macOS 的菜单在系统栏，不适用。
+pub fn hide_native_menu_bar<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    #[cfg(not(target_os = "macos"))]
+    let _ = window.hide_menu();
+    #[cfg(target_os = "macos")]
+    let _ = window;
 }
 
 /// 菜单事件分发。全局处理器也会收到托盘菜单的事件。

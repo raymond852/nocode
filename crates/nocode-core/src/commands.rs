@@ -644,17 +644,19 @@ async fn read_limited<R: tokio::io::AsyncRead + Unpin>(mut reader: R, limit: usi
 
 fn shell_process(command: &str) -> tokio::process::Command {
     #[cfg(windows)]
-    {
+    let mut process = {
         let mut process = tokio::process::Command::new("cmd");
         process.arg("/C").arg(command);
         process
-    }
+    };
     #[cfg(not(windows))]
-    {
+    let mut process = {
         let mut process = tokio::process::Command::new("bash");
         process.arg("-c").arg(command);
         process
-    }
+    };
+    nocode_tools::process::hide_console_window_async(&mut process);
+    process
 }
 
 async fn run_shell(

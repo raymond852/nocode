@@ -21,6 +21,7 @@ pub mod interaction;
 mod memory_stamp;
 pub mod path_policy;
 pub mod plan_mode;
+pub mod process;
 pub mod provider_order;
 pub mod read;
 pub mod read_image;

@@ -117,6 +117,8 @@ impl StdioLink {
         if let Some(cwd) = resolve_cwd(entry, working_directory) {
             command.current_dir(cwd);
         }
+        // npx / node 这类 launcher 是控制台程序，GUI 壳下别闪控制台窗口
+        nocode_tools::process::hide_console_window_async(&mut command);
 
         let mut child = command.spawn().map_err(|e| {
             McpError::Spawn(format!(

@@ -84,9 +84,10 @@ fn arch() -> &'static str {
 }
 
 fn kernel_release() -> String {
-    std::process::Command::new("uname")
-        .arg("-r")
-        .stdin(std::process::Stdio::null())
+    let mut command = std::process::Command::new("uname");
+    command.arg("-r").stdin(std::process::Stdio::null());
+    nocode_tools::process::hide_console_window(&mut command);
+    command
         .output()
         .ok()
         .filter(|output| output.status.success())

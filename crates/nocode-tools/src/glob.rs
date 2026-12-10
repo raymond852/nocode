@@ -370,6 +370,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[cfg(unix)]
     async fn symlinks_are_not_listed() {
         let dir = tempdir().unwrap();
         let real = dir.path().join("real.txt");
